@@ -42,6 +42,34 @@ Concord is defined by a series of **CORD** documents. Like Nostr's NIPs, each is
 
 For a non-normative, at-a-glance reference, [examples.md](examples.md) shows example JSON for every event kind in the registry (CORD-02, Appendix B).
 
+## Extensions (this fork — Sovr, draft)
+
+This fork extends Concord from encrypted chat communities toward a full community platform (Circle-style spaces: feeds, forums, wikis, calendars, plus a public face). CORD-01–07 are untouched upstream documents; everything below is additive, drafted for eventual upstream contribution, with provisional numbering.
+
+| CORD | Title | What it adds |
+|---|---|---|
+| [08](08.md) | Storefronts | An optional public presence: a plaintext definition, public spaces, slug-addressed approved content, and the Knock (a giftwrapped join request) — bound bidirectionally to the private Community. |
+| [09](09.md) | Content Channels | Channel types, and the Content Plane: durable typed content (long-form posts, wiki documents, polls, calendar events, pins) that survives Refoundings via plaintext seals + compaction, the Control Plane's own trick. |
+| [10](10.md) | Posting Policy | The third permission axis: authorship. Restricted (announcement) channels via `SEND_MESSAGES`, curated channels via `MODERATE_POSTS` and the Approval event — enforced by rejection, like all authority. |
+| [11](11.md) | Organization | Channel categories with authoritative ordering, and linked sub-communities: mutual attestation, no shared keys, unilateral exit in both directions. |
+| [12](12.md) | Community Profiles & Read State | Per-community member profiles on an encrypted Profile Plane (no public kind 0 required), and cross-device read-state sync. |
+
+### Registry delta (consolidated)
+
+Everything the extensions claim against the frozen registries in CORD-02, in one place:
+
+| Registry | Claim | By |
+|---|---|---|
+| Kinds (33xx block) | `3314` Document edition · `3315` Approval · `3316` Knock | 09, 10, 08 |
+| Kinds (reused standard shapes) | `30023`, `1068`, `1018`, `31922`, `31923`, `31925` (Content Plane rumors) · `0` (Profile Plane rumor) | 09, 12 |
+| Kinds (bare, public plane) | `34550` Storefront/space definition (NIP-72 shape) · `34551` Approval Pointer | 08 |
+| Kinds (self-encrypted replaceables) | `13304` Read State | 12 |
+| Permission bits | `1<<11` PIN_MESSAGES (claimed from reservation) · `1<<12` MANAGE_EVENTS (claimed from reservation) · `1<<13` SEND_MESSAGES · `1<<14` MODERATE_POSTS | 09, 10 |
+| Control Plane entities (vsk) | `11` ChannelOrder · `12` PinList · `13` Children — each at a derived keyless coordinate (the Banlist pattern), never a raw `community_id`/`channel_id` | 11, 09, 11 |
+| Entity fields | vsk 0: `storefront`, `parent` · vsk 2: `type`, `description`, `icon`, `posting`, `replies`, `moderated` | 08, 11, 09, 10 |
+| HKDF labels | `concord/content` (Content Plane) · `concord/profiles` (Profile Plane) · `concord/channel-order`, `concord/pins`, `concord/children` (coordinate locators) | 09, 12, 11 |
+| Hash labels | `concord/v1/content-edition` (Document edition hash) | 09 |
+
 ## How it works, at the simplest level
 
 <img width="1920" height="1080" alt="Concord-Protocol-Infographic" src="https://github.com/user-attachments/assets/0482c5c8-973f-4f98-9937-0838e587a7d8" />

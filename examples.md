@@ -688,3 +688,156 @@ The rumor carries the §6.1 `CommunityInvite` bundle itself as its content — n
   "sig": "<ephemeral key signature>"
 }
 ```
+
+---
+
+## 8. Sovr extensions (CORD-08–12, draft)
+
+Non-normative examples for this fork's extension kinds. Same conventions as
+above. Content Plane rumors ride **plaintext seals** (kind 20014, CORD-09 §2);
+the Profile Plane rides **encrypted seals** (20013, CORD-12 §1).
+
+### 8.1 Kind 30023 — Post (Content Plane)
+
+```jsonc
+{ "kind": 30023, "pubkey": "<author>",
+  "content": "## Spring planting\nMarkdown body…",
+  "tags": [
+    ["d", "<post id, 32-byte hex>"],       // identity = (author, d); republish to revise
+    ["title", "Spring Planting Guide"],
+    ["t", "planting"],
+    ["channel", "<channel_id>"], ["epoch", "0"], ["ms", "412"]
+  ],
+  "created_at": 1770000000 }
+```
+
+### 8.2 Kind 3314 — Document edition (Content Plane)
+
+```jsonc
+{ "kind": 3314, "pubkey": "<editor>",
+  "content": "# Handbook\nThe current full text…",   // always text, never JSON
+  "tags": [
+    ["eid", "<doc id, 32-byte hex>"],
+    ["ev", "7"],
+    ["ep", "<prev edition hash — editionHash under concord/v1/content-edition>"],
+    ["title", "Handbook"],
+    // ["deleted"],                        // terminal deletion rides a tag
+    ["channel", "<channel_id>"], ["epoch", "0"], ["ms", "9"]
+  ],
+  "created_at": 1770000001 }
+```
+
+### 8.3 Kinds 1068 / 1018 — Poll and vote (Content Plane)
+
+```jsonc
+{ "kind": 1068, "pubkey": "<author>", "content": "Pizza on Friday?",
+  "tags": [ ["option", "y", "Yes"], ["option", "n", "No"],
+            ["endsAt", "1770086400"],
+            ["channel", "<channel_id>"], ["epoch", "0"], ["ms", "0"] ],
+  "created_at": 1770000002 }
+
+{ "kind": 1018, "pubkey": "<voter>", "content": "",
+  "tags": [ ["e", "<poll rumor id>"], ["response", "y"],
+            ["channel", "<channel_id>"], ["epoch", "0"], ["ms", "1"] ],
+  "created_at": 1770000003 }
+```
+
+### 8.4 Kinds 31923 / 31925 — Calendar entry and RSVP (Content Plane)
+
+```jsonc
+{ "kind": 31923, "pubkey": "<host>", "content": "Bring seedlings.",
+  "tags": [ ["d", "<entry id, 32-byte hex>"], ["title", "Community meetup"],
+            ["start", "1770100000"], ["end", "1770107200"], ["location", "The greenhouse"],
+            ["channel", "<channel_id>"], ["epoch", "0"], ["ms", "5"] ],
+  "created_at": 1770000004 }
+
+{ "kind": 31925, "pubkey": "<guest>", "content": "",
+  "tags": [ ["a", "31923:<host>:<entry id>"],   // keys on (author, d): survives entry edits
+            ["status", "accepted"],
+            ["channel", "<channel_id>"], ["epoch", "0"], ["ms", "6"] ],
+  "created_at": 1770000005 }
+```
+
+### 8.5 Kind 3315 — Approval (CORD-10 §3, rides its target's plane)
+
+```jsonc
+{ "kind": 3315, "pubkey": "<moderator>",
+  "content": "",                           // or "revoke"
+  "tags": [ ["e", "<target rumor id>"], ["k", "30023"],
+            ["channel", "<channel_id>"], ["epoch", "0"], ["ms", "7"] ],
+  "created_at": 1770000006 }
+```
+
+### 8.6 Kind 3308 editions — the Sovr vsk claims (Control Plane)
+
+```jsonc
+// vsk 11 — ChannelOrder; eid = hkdf(community_id, "concord/channel-order", 0…0)
+{ "kind": 3308, "pubkey": "<actor>",
+  "content": "{\"categories\":[{\"name\":\"Community\",\"channels\":[\"<channel_id>\"]}]}",
+  "tags": [ ["vsk", "11"], ["eid", "<channel_order_locator>"], ["ev", "1"] ] }
+
+// vsk 12 — PinList; eid = hkdf(community_id, "concord/pins", channel_id)
+{ "kind": 3308, "pubkey": "<actor>",
+  "content": "[\"<pinned rumor id>\", \"<pinned rumor id>\"]",
+  "tags": [ ["vsk", "12"], ["eid", "<pins_locator>"], ["ev", "1"] ] }
+
+// vsk 13 — Children; eid = hkdf(community_id, "concord/children", 0…0)
+{ "kind": 3308, "pubkey": "<actor>",
+  "content": "{\"children\":[{\"community_id\":\"<hex>\",\"name\":\"Berlin Chapter\"}]}",
+  "tags": [ ["vsk", "13"], ["eid", "<children_locator>"], ["ev", "1"] ] }
+```
+
+### 8.7 Kind 0 — Community profile (Profile Plane, encrypted seal)
+
+```jsonc
+{ "kind": 0, "pubkey": "<member>",
+  "content": "{\"name\":\"julian\",\"about\":\"…\",\"custom\":{\"location\":\"Berlin\"}}",
+  "tags": [ ["ms", "31"] ],
+  "created_at": 1770000007 }
+```
+
+### 8.8 Kind 3316 — Knock (standard NIP-59 wrap to the storefront, `k`-tagged)
+
+```jsonc
+// rumor
+{ "kind": 3316, "pubkey": "<applicant's real pubkey>",
+  "content": "I run the community garden on 5th street — would love to join.",
+  "tags": [ ["a", "34550:<storefront>:gardening"] ],
+  "created_at": 1770000008 }
+
+// wrap (ephemeral author; kind-13 seal signed by the applicant inside)
+{ "kind": 1059, "pubkey": "<ephemeral, single-use>",
+  "tags": [ ["p", "<storefront>"], ["k", "3316"] ], "content": "nip44_encrypt(…)" }
+```
+
+### 8.9 Kinds 34550 / 34551 — Storefront definition and Approval Pointer (bare)
+
+```jsonc
+{ "kind": 34550, "pubkey": "<storefront>", "content": "",
+  "tags": [
+    ["d", "gardening"], ["name", "Gardening"],
+    ["description", "All things plants & soil"],
+    ["concord", "<community_id>", "<owner_xonly>", "<owner_salt>"],  // the §2 binding, optional
+    ["relay", "wss://relay.example"],
+    ["a", "34550:<storefront>:gardening/news", "", "News"]
+  ],
+  "created_at": 1770000009, "sig": "<storefront signature>" }
+
+{ "kind": 34551, "pubkey": "<storefront>", "content": "",
+  "tags": [
+    ["d", "spring-planting-guide"],          // the slug — permanent public identity
+    ["e", "<current revision event id>"],    // OR ["removed", "<reason>"] — never both
+    ["p", "<author>"],
+    ["a", "34550:<storefront>:gardening/wiki"],
+    ["title", "Spring Planting Guide"], ["type", "wiki"], ["t", "planting"]
+  ],
+  "created_at": 1770000010, "sig": "<storefront signature>" }
+```
+
+### 8.10 Kind 13304 — Read State (self-encrypted replaceable)
+
+```jsonc
+{ "kind": 13304, "pubkey": "<member's real pubkey>",
+  "content": "nip44_encrypt(self, {\"communities\":{\"<community_id>\":{\"channels\":{\"<channel_id>\":1770000000123}}}})",
+  "tags": [], "created_at": 1770000011, "sig": "<member signature>" }
+```

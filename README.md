@@ -53,6 +53,7 @@ This fork extends Concord from encrypted chat communities toward a full communit
 | [10](10.md) | Posting Policy | The third permission axis: authorship. Restricted (announcement) channels via `SEND_MESSAGES`, curated channels via `MODERATE_POSTS` and the Approval event — enforced by rejection, like all authority. |
 | [11](11.md) | Organization | Channel categories with authoritative ordering, and linked sub-communities: mutual attestation, no shared keys, unilateral exit in both directions. |
 | [12](12.md) | Community Profiles & Read State | Per-community member profiles on an encrypted Profile Plane (no public kind 0 required), and cross-device read-state sync. |
+| [13](13.md) | The Storefront Steward | The lane for operating the Storefront key on the community's behalf: Steward Requests (member→storefront), Notices (storefront→member, including forwarded Knocks), named-admin authorization as a stated policy floor, and the cooperation-free eject path. |
 
 ### Registry delta (consolidated)
 
@@ -60,7 +61,7 @@ Everything the extensions claim against the frozen registries in CORD-02, in one
 
 | Registry | Claim | By |
 |---|---|---|
-| Kinds (33xx block) | `3314` Document edition · `3315` Approval · `3316` Knock | 09, 10, 08 |
+| Kinds (33xx block) | `3314` Document edition · `3315` Approval · `3316` Knock · `3317` Steward Request · `3318` Steward Notice | 09, 10, 08, 13 |
 | Kinds (reused standard shapes) | `30023`, `1068`, `1018`, `31922`, `31923`, `31925` (Content Plane rumors) · `0` (Profile Plane rumor) | 09, 12 |
 | Kinds (bare, public plane) | `34550` Storefront/space definition (NIP-72 shape) · `34551` Approval Pointer | 08 |
 | Kinds (self-encrypted replaceables) | `13304` Read State | 12 |

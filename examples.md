@@ -834,7 +834,29 @@ the Profile Plane rides **encrypted seals** (20013, CORD-12 §1).
   "created_at": 1770000010, "sig": "<storefront signature>" }
 ```
 
-### 8.10 Kind 13304 — Read State (self-encrypted replaceable)
+### 8.10 Kinds 3317 / 3318 — Steward Request and Notice (standard NIP-59, `k`-tagged)
+
+```jsonc
+// Request rumor: an admin asks the Steward to publish (wrap: ["p", storefront], ["k", "3317"])
+{ "kind": 3317, "pubkey": "<admin's real pubkey>", "content": "",
+  "tags": [
+    ["action", "publish"],
+    ["e", "<author-signed public event id>"],
+    ["d", "spring-planting-guide"],
+    ["a", "34550:<storefront>:gardening/wiki"],
+    ["p", "<author pubkey>"],
+    ["title", "Spring Planting Guide"], ["type", "wiki"], ["t", "planting"]
+  ],
+  "created_at": 1770000012 }
+
+// Notice rumor: the Steward forwards a Knock to a named admin (wrap: ["p", admin], ["k", "3318"])
+{ "kind": 3318, "pubkey": "<storefront>",
+  "content": "{\"notice\":\"knock\",\"applicant\":\"<hex>\",\"message\":\"I run the community garden on 5th street — would love to join.\",\"storefrontAddress\":\"34550:<storefront>:gardening\",\"receivedAt\":1770000008}",
+  "tags": [ ["p", "<applicant>"] ],
+  "created_at": 1770000013 }
+```
+
+### 8.11 Kind 13304 — Read State (self-encrypted replaceable)
 
 ```jsonc
 { "kind": 13304, "pubkey": "<member's real pubkey>",

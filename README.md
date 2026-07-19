@@ -53,7 +53,8 @@ This fork extends Concord from encrypted chat communities toward a full communit
 | [10](10.md) | Posting Policy | The third permission axis: authorship. Restricted (announcement) channels via `SEND_MESSAGES`, curated channels via `MODERATE_POSTS` and the Approval event — enforced by rejection, like all authority. |
 | [11](11.md) | Organization | Channel categories with authoritative ordering, and linked sub-communities: mutual attestation, no shared keys, unilateral exit in both directions. |
 | [12](12.md) | Community Profiles & Read State | Per-community member profiles on an encrypted Profile Plane (no public kind 0 required), and cross-device read-state sync. |
-| [13](13.md) | The Storefront Steward | The lane for operating the Storefront key on the community's behalf: Steward Requests (member→storefront), Notices (storefront→member, including forwarded Knocks), named-admin authorization as a stated policy floor, and the cooperation-free eject path. |
+| [13](13.md) | The Storefront Steward | The lane for operating the Storefront key on the community's behalf: Steward Requests (member→storefront), Notices (storefront→member, including forwarded Knocks), authorization derived per-Request from presented grant-chain proofs and Posting Warrants (never a config list), Knock Receipts against silent drops, the published Service Policy, and the cooperation-free eject path. |
+| [14](14.md) | The Owned Community (Leviathan) | The owner key as a service under published policy, from genesis: mint + remote-sign lanes (the service never holds `community_root` and reads no plane), policy templates with hard floors, and a public Action Envelope for every owner signature — an owner act with no envelope is proof of breach. |
 
 ### Registry delta (consolidated)
 
@@ -61,14 +62,14 @@ Everything the extensions claim against the frozen registries in CORD-02, in one
 
 | Registry | Claim | By |
 |---|---|---|
-| Kinds (33xx block) | `3314` Document edition · `3315` Approval · `3316` Knock · `3317` Steward Request · `3318` Steward Notice | 09, 10, 08, 13 |
+| Kinds (33xx block) | `3314` Document edition · `3315` Approval · `3316` Knock · `3317` Steward Request · `3318` Steward Notice · `3319` Leviathan Request · `3320` Leviathan Notice · `3321` Action Envelope (bare) · `3322` Knock Receipt (bare) | 09, 10, 08, 13, 14 |
 | Kinds (reused standard shapes) | `30023`, `1068`, `1018`, `31922`, `31923`, `31925` (Content Plane rumors) · `0` (Profile Plane rumor) | 09, 12 |
-| Kinds (bare, public plane) | `34550` Storefront/space definition (NIP-72 shape) · `34551` Approval Pointer | 08 |
+| Kinds (bare, public plane) | `34550` Storefront/space definition (NIP-72 shape) · `34551` Approval Pointer · `34552` Service Policy | 08, 13, 14 |
 | Kinds (self-encrypted replaceables) | `13304` Read State | 12 |
 | Permission bits | `1<<11` PIN_MESSAGES (claimed from reservation) · `1<<12` MANAGE_EVENTS (claimed from reservation) · `1<<13` SEND_MESSAGES · `1<<14` MODERATE_POSTS | 09, 10 |
 | Control Plane entities (vsk) | `11` ChannelOrder · `12` PinList · `13` Children — each at a derived keyless coordinate (the Banlist pattern), never a raw `community_id`/`channel_id` | 11, 09, 11 |
-| Entity fields | vsk 0: `storefront`, `parent` · vsk 2: `type`, `description`, `icon`, `posting`, `replies`, `moderated` | 08, 11, 09, 10 |
-| HKDF labels | `concord/content` (Content Plane) · `concord/profiles` (Profile Plane) · `concord/channel-order`, `concord/pins`, `concord/children` (coordinate locators) | 09, 12, 11 |
+| Entity fields | vsk 0: `storefront`, `parent` · vsk 2: `type`, `description`, `icon`, `posting`, `replies`, `moderated`, `visibility` | 08, 11, 09, 10 |
+| HKDF labels | `concord/content` (Content Plane) · `concord/profiles` (Profile Plane) · `concord/channel-order`, `concord/pins`, `concord/children` (coordinate locators) · `concord/public-posting` (Posting Warrant keypair) | 09, 12, 11, 08 |
 | Hash labels | `concord/v1/content-edition` (Document edition hash) | 09 |
 
 ## How it works, at the simplest level

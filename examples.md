@@ -863,3 +863,117 @@ the Profile Plane rides **encrypted seals** (20013, CORD-12 §1).
   "content": "nip44_encrypt(self, {\"communities\":{\"<community_id>\":{\"channels\":{\"<channel_id>\":1770000000123}}}})",
   "tags": [], "created_at": 1770000011, "sig": "<member signature>" }
 ```
+
+### 8.12 Public spaces & the Posting Warrant (CORD-08 §6–7)
+
+A `visibility: "public"` Channel (vsk 2 edition) and its projected space definition carrying the projection binding and the warrant pubkey:
+
+```jsonc
+// vsk 2 — a public content Channel (Control Plane edition content)
+{ "name": "news", "private": false, "type": "feed", "visibility": "public" }
+
+// its projected space definition (bare, storefront-signed)
+{ "kind": 34550, "pubkey": "<storefront>", "content": "",
+  "tags": [
+    ["d", "gardening/news"], ["name", "News"], ["type", "feed"],
+    ["channel", "<channel_id hex>"],                     // projection binding (CORD-08 §6)
+    ["posting", "<posting pubkey hex>", "4"]             // warrant key at root epoch 4 (CORD-08 §7)
+  ],
+  "created_at": 1770000014, "sig": "<storefront signature>" }
+```
+
+A member's warranted self-publish Request (`posting: open` space — no authority proof needed):
+
+```jsonc
+{ "kind": 3317, "pubkey": "<member's real pubkey>", "content": "",
+  "tags": [
+    ["action", "publish"],
+    ["e", "<author-signed public event id>"],
+    ["d", "autumn-mulching"],
+    ["a", "34550:<storefront>:gardening/news"],
+    ["p", "<member's real pubkey>"],
+    ["warrant", "<schnorr sig by posting_key.sk over the e-tagged event id>", "4"],
+    ["title", "Autumn Mulching"], ["type", "feed"]
+  ],
+  "created_at": 1770000015 }
+```
+
+### 8.13 The authority proof and `sync` (CORD-13 §2–3)
+
+A `["proof", …]` tag carries a JSON array of **plaintext seal events** (kind 20014 — signed, standalone-verifiable) whose contents are the Role/Grant editions establishing the requester's rank, chain-terminating at the owner the binding commitment names:
+
+```jsonc
+// a remove Request with an authority proof (MODERATE_POSTS)
+{ "kind": 3317, "pubkey": "<moderator>", "content": "off-topic spam",
+  "tags": [
+    ["action", "remove"], ["d", "autumn-mulching"],
+    ["proof", "[{\"kind\":20014,\"pubkey\":\"<owner>\",\"content\":\"<Role edition rumor JSON>\",\"sig\":\"…\"},{\"kind\":20014,\"pubkey\":\"<owner>\",\"content\":\"<Grant edition rumor JSON>\",\"sig\":\"…\"}]"]
+  ],
+  "created_at": 1770000016 }
+
+// sync: advance high-water marks; self-authorizing (newer editions only tighten)
+{ "kind": 3317, "pubkey": "<any member>", "content": "",
+  "tags": [ ["action", "sync"], ["proof", "[…newer Role/Grant seal events…]"] ],
+  "created_at": 1770000017 }
+```
+
+### 8.14 Kind 3322 — Knock Receipt (bare, storefront-signed)
+
+```jsonc
+{ "kind": 3322, "pubkey": "<storefront>", "content": "",
+  "tags": [ ["d-blind", "<sha256(applicant_pubkey || knock wrap id) hex>"] ],
+  "created_at": 1770000018, "sig": "<storefront signature>" }
+```
+
+### 8.15 Kind 34552 — Service Policy (bare, addressable)
+
+```jsonc
+// Steward form (CORD-13 §4a): d = storefront slug, signed by the storefront key
+{ "kind": 34552, "pubkey": "<storefront>", 
+  "content": "{\"cord13\":\"r2\",\"rateLimits\":{\"publishPerAuthorPerHour\":30},\"knockDedupeSecs\":86400,\"operator\":\"ops@sovr.social\"}",
+  "tags": [ ["d", "gardening"] ],
+  "created_at": 1770000019, "sig": "<storefront signature>" }
+
+// Leviathan form (CORD-14 §5): d = community_id, signed by the service identity key
+{ "kind": 34552, "pubkey": "<service identity>",
+  "content": "{\"cord14\":\"r1\",\"template\":\"solo-founder\",\"founder\":\"<founder pubkey>\",\"export\":{\"honoredFrom\":[\"<founder pubkey>\"]},\"operator\":\"ops@sovr.social\"}",
+  "tags": [ ["d", "<community_id hex>"] ],
+  "created_at": 1770000020, "sig": "<service identity signature>" }
+```
+
+### 8.16 Kinds 3319 / 3320 — Leviathan Request and Notice (standard NIP-59, `k`-tagged)
+
+```jsonc
+// mint (wrap: ["p", <service identity>], ["k", "3319"])
+{ "kind": 3319, "pubkey": "<founder's real pubkey>",
+  "content": "{\"verb\":\"mint\",\"founder\":\"<founder's real pubkey>\",\"template\":\"solo-founder\"}",
+  "tags": [ ["action", "mint"] ],
+  "created_at": 1770000021 }
+
+// sign (wrap: ["p", <owner pubkey>], ["k", "3319"]) — the rumor to sign rides content
+{ "kind": 3319, "pubkey": "<founder's real pubkey>",
+  "content": "{\"verb\":\"sign\",\"rumor\":{\"kind\":3308,\"pubkey\":\"<owner>\",\"content\":\"…\",\"tags\":[[\"vsk\",\"3\"],[\"eid\",\"<grant locator>\"],[\"ev\",\"1\"]],\"created_at\":1770000021},\"justification\":\"Genesis: founder grant\"}",
+  "tags": [ ["action", "sign"], ["cid", "<community_id hex>"] ],
+  "created_at": 1770000022 }
+
+// Notice: the signed plaintext seal comes back (wrap: ["p", requester], ["k", "3320"])
+{ "kind": 3320, "pubkey": "<service identity>",
+  "content": "{\"notice\":\"signed\",\"requestId\":\"<3319 rumor id>\",\"seal\":{\"kind\":20014,\"pubkey\":\"<owner>\",\"content\":\"<edition rumor JSON, byte-verbatim>\",\"sig\":\"<owner signature>\"}}",
+  "tags": [ ["p", "<requester>"] ],
+  "created_at": 1770000023 }
+```
+
+### 8.17 Kind 3321 — Action Envelope (bare, service-identity-signed)
+
+```jsonc
+{ "kind": 3321, "pubkey": "<service identity>",
+  "content": "Genesis: founder grant",
+  "tags": [
+    ["cid", "<community_id hex>"],
+    ["e", "<signed rumor id hex>"],
+    ["req", "<3319 request rumor id hex>"],
+    ["p", "<requester pubkey hex>"],
+    ["verdict", "pass", "genesis-floor"]
+  ],
+  "created_at": 1770000024, "sig": "<service identity signature>" }
+```
